@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agency · horizontal scroll slider + Approach + Sync</title>
+  <!-- Tailwind + Google Fonts -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500;1,600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F5F5F3;
+      color: #111111;
+      overflow-x: hidden;
+    }
+    .font-serif-italic {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+    }
+    .font-serif {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .service-card {
+      border-radius: 24px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.02);
+      transition: box-shadow 0.2s;
+      width: 88vw;
+      max-width: 1400px;
+      height: 70vh;
+      max-height: 700px;
+      min-height: 480px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .service-card:hover {
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.04);
+    }
+
+    .services-track {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      height: 100vh;
+      gap: 0;
+      padding: 0 0;
+      will-change: transform;
+    }
+
+    .service-slide {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2vw;
+    }
+
+    .service-slide .service-card {
+      width: 100%;
+      max-width: 1400px;
+    }
+
+    .services-pin {
+      overflow: hidden;
+      width: 100%;
+      height: 100vh;
+      position: relative;
+    }
+
+    .card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    @media (max-width: 1024px) {
+      .service-card {
+        height: 65vh;
+        min-height: 420px;
+      }
+    }
+    @media (max-width: 640px) {
+      .service-card {
+        height: 60vh;
+        min-height: 380px;
+        width: 92vw;
+      }
+      .service-slide {
+        padding: 0 4vw;
+      }
+    }
+
+    /* ----- NEW NAVIGATION (replaces old) ----- */
+    .navbar-fixed {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px) saturate(180%);
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      transition: all 0.3s ease;
+      height: 88px;
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+    }
+    @media (min-width: 640px) {
+      .navbar-fixed {
+        padding: 0 3rem;
+      }
+    }
+    .navbar-fixed.scrolled {
+      box-shadow: 0 4px 32px rgba(0,0,0,0.04);
+      background: rgba(255, 255, 255, 0.96);
+    }
+    .nav-offset {
+      padding-top: 88px;
+    }
+    .nav-logo {
+      height: 48px;
+      width: auto;
+      display: block;
+    }
+    @media (min-width: 640px) {
+      .nav-logo {
+        height: 56px;
+      }
+    }
+    .btn-connect {
+      transition: all 0.3s cubic-bezier(.22,1,.36,1);
+      background: transparent;
+      border: 1.5px solid #d0d0d0;
+      color: #111111;
+      padding: 0.75rem 1.5rem;
+      border-radius: 2rem;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      cursor: pointer;
+    }
+    .btn-connect:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      background: rgba(0,0,0,0.02);
+    }
+    .btn-connect:active {
+      transform: scale(0.97);
+    }
+    .btn-connect svg {
+      width: 20px;
+      height: 20px;
+      stroke: #737373;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      transition: transform 0.3s ease;
+    }
+    .btn-connect:hover svg {
+      transform: translate(3px, -3px);
+    }
+    .hamburger-icon {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      position: relative;
+      transition: transform 0.3s cubic-bezier(.22,1,.36,1);
+    }
+    .hamburger-icon:hover {
+      transform: scale(0.92);
+    }
+    .hamburger-icon span {
+      display: block;
+      height: 2px;
+      width: 100%;
+      background: #111;
+      border-radius: 10px;
+      transition: all 0.35s cubic-bezier(.22,1,.36,1);
+      transform-origin: center center;
+    }
+    .hamburger-icon.active span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+    .hamburger-icon.active span:nth-child(2) {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    .hamburger-icon.active span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+    .mobile-menu {
+      position: fixed;
+      top: 88px;
+      left: 0;
+      width: 100%;
+      height: calc(100vh - 88px);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transform: translateY(-100%);
+      opacity: 0;
+      transition: all 0.5s cubic-bezier(.22, 1, .36, 1);
+      pointer-events: none;
+    }
+    .mobile-menu.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: all;
+    }
+    .mobile-menu a {
+      font-size: 2rem;
+      font-weight: 500;
+      color: #111;
+      text-decoration: none;
+      padding: 0.75rem 0;
+      transition: all 0.3s ease;
+      letter-spacing: -0.02em;
+    }
+    .mobile-menu a:hover {
+      opacity: 0.5;
+      transform: translateX(8px);
+    }
+    .mobile-menu .divider {
+      width: 40px;
+      height: 1px;
+      background: #111;
+      margin: 1rem 0;
+      opacity: 0.2;
+    }
+
+    /* ----- approach section ----- */
+    .approach-section {
+      background: #f7f5f0;
+      padding: 4rem 2rem 0rem;
+      width: 100%;
+    }
+    .approach-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #4a4a4a;
+      margin-bottom: 2.5rem;
+      text-align: center;
+    }
+    .approach-grid {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
+      max-width: 1300px;
+      padding: 0 2rem;
+      position: relative;
+      margin: 0 0 2rem 0;
+      gap: 0;
+    }
+    .zone {
+      flex: 1 1 0;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: default;
+      padding: 3rem 0.5rem;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+    .principle-title {
+      font-size: 2.6rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+      color: #0c0c0c;
+      transition: color 0.7s ease-out;
+      position: relative;
+      z-index: 4;
+      pointer-events: none;
+      font-family: 'Inter', sans-serif;
+      text-align: center;
+      user-select: none;
+    }
+    .principle-image {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      width: 320px;
+      height: 560px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      z-index: 0;
+      overflow: hidden;
+      background: #1a1a1a;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .principle-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.9s ease-out;
+      will-change: transform;
+    }
+    .principle-image .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 12, 12, 0.30);
+      transition: background 0.4s ease;
+    }
+    .principle-desc {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 350;
+      letter-spacing: 0.02em;
+      text-align: center;
+      margin-top: 10px;
+      pointer-events: none;
+      font-family: 'Inter', sans-serif;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+      z-index: 4;
+      position: relative;
+      max-width: 90%;
+      line-height: 1.5;
+      white-space: normal;
+    }
+    .zone.active .principle-title {
+      color: #ffffff !important;
+    }
+    .zone.active .principle-image {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      z-index: 2;
+    }
+    .zone.active .principle-image img {
+      transform: scale(1.04);
+    }
+    .zone.active .principle-desc {
+      opacity: 1;
+      transform: translateY(0);
+      transition-delay: 0.15s;
+    }
+    .zone:not(.active) .principle-title {
+      color: #0c0c0c;
+    }
+    .footer-serif {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1.7rem;
+      color: #1e1e1e;
+      margin-top: 2rem;
+      margin-bottom: 0;
+      letter-spacing: 0.01em;
+      opacity: 0.8;
+      text-align: center;
+      padding-bottom: 0;
+    }
+    @media (max-width: 1200px) {
+      .principle-title {
+        font-size: 2.2rem;
+      }
+      .principle-image {
+        width: 270px;
+        height: 480px;
+      }
+      .zone {
+        min-height: 420px;
+        padding: 2.5rem 0.5rem;
+      }
+    }
+    @media (max-width: 992px) {
+      .principle-title {
+        font-size: 1.9rem;
+      }
+      .principle-image {
+        width: 220px;
+        height: 400px;
+      }
+      .zone {
+        min-height: 360px;
+        padding: 2rem 0.5rem;
+      }
+    }
+    @media (max-width: 768px) {
+      .principle-title {
+        font-size: 1.5rem;
+      }
+      .principle-image {
+        width: 180px;
+        height: 340px;
+      }
+      .zone {
+        min-height: 300px;
+        padding: 1.5rem 0.3rem;
+      }
+      .approach-grid {
+        padding: 0 0.5rem;
+      }
+    }
+    @media (max-width: 600px) {
+      .principle-title {
+        font-size: 1.2rem;
+      }
+      .principle-image {
+        width: 140px;
+        height: 280px;
+      }
+      .zone {
+        min-height: 260px;
+        padding: 1rem 0.2rem;
+      }
+    }
+    .principle-title {
+      white-space: nowrap;
+    }
+    .zone,
+    .principle-image {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .principle-image {
+      height: 560px;
+      width: 320px;
+    }
+    @media (max-width: 1200px) {
+      .principle-image {
+        height: 480px;
+        width: 270px;
+      }
+    }
+    @media (max-width: 992px) {
+      .principle-image {
+        height: 400px;
+        width: 220px;
+      }
+    }
+    @media (max-width: 768px) {
+      .principle-image {
+        height: 340px;
+        width: 180px;
+      }
+    }
+    .zone {
+      cursor: default;
+    }
+
+    /* =========================================
+       OUR STANDARDS — FULLSCREEN SCROLL SECTION
+       ========================================= */
+
+    .sync-section {
+      position: relative;
+      width: 100%;
+      height: 400vh;
+      margin: 0;
+      padding: 0;
+      background: #050505;
+      color: #fff;
+      border-radius: 40px 40px 0 0;
+      overflow: clip;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* This is the ONLY visible screen */
+    .sync-sticky {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      min-height: 700px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #050505;
+      z-index: 10;
+      padding: 5rem 0 3rem;
+    }
+
+    /* HEADER */
+
+    .section-header {
+      width: 100%;
+      max-width: 1280px;
+      padding: 0 2rem;
+      margin-bottom: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .section-header .label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #737373;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-header h1 {
+      font-size: 3rem;
+      font-weight: 300;
+      color: #a0a0a0;
+      line-height: 1.1;
+    }
+
+    .section-header h1 .highlight {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: #fff;
+      font-size: 4rem;
+      display: inline-block;
+    }
+
+    .section-header .divider {
+      width: 100%;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin-top: 1.5rem;
+    }
+
+    /* IMAGE + TEXT ALWAYS SIDE BY SIDE */
+
+    .panel-inner {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 4rem;
+      max-width: 1280px;
+      width: 100%;
+      padding: 0 2rem;
+      flex: 1;
+    }
+
+    /* IMAGE */
+
+    .image-area {
+      flex: 0 0 380px;
+      width: 380px;
+      height: 380px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background: #0e0e0e;
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.8);
+    }
+
+    .image-area img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 24px;
+      transition: opacity 0.6s cubic-bezier(.23, 1, .32, 1),
+        transform 0.6s cubic-bezier(.23, 1, .32, 1);
+      will-change: transform, opacity;
+    }
+
+    /* TEXT */
+
+    .text-area {
+      flex: 1 1 400px;
+      max-width: 480px;
+      position: relative;
+      min-height: 280px;
+    }
+
+    .text-item {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      transition: opacity 0.6s cubic-bezier(.23, 1, .32, 1),
+        transform 0.6s cubic-bezier(.23, 1, .32, 1);
+      will-change: transform, opacity;
+    }
+
+    .text-item .label {
+      color: #737373;
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      margin-bottom: 0.5rem;
+      display: block;
+      font-weight: 400;
+    }
+
+    .text-item h2 {
+      font-size: 2.2rem;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+      line-height: 1.2;
+      color: #fff;
+    }
+
+    .text-item p {
+      color: #b0b0b0;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      max-width: 90%;
+      font-weight: 300;
+    }
+
+    .services-scroll-section {
+      overflow: visible;
+    }
+    .services-pin {
+      overflow: hidden;
+    }
+    .service-slide .service-card {
+      margin: 0 auto;
+    }
+    .service-slide {
+      margin: 0 4px;
+    }
+    @media (min-width: 1024px) {
+      .service-slide {
+        margin: 0 12px;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+  <!-- ===== NEW NAVBAR (exactly as requested) ===== -->
+  <header class="navbar-fixed" id="navbar">
+    <nav class="w-full flex justify-between items-center">
+      <div class="flex items-center">
+        <a href="/">
+          <img src="https://i.postimg.cc/W4pVY18m/sds-website-logo-01.png" alt="SDS Logo" class="nav-logo">
+        </a>
+      </div>
+      <div class="flex items-center space-x-6 md:space-x-8">
+        <button class="btn-connect">
+          <span>LET'S CONNECT</span>
+          <svg viewBox="0 0 24 24">
+            <line x1="7" y1="17" x2="17" y2="7"></line>
+            <polyline points="7 7 17 7 17 17"></polyline>
+          </svg>
+        </button>
+        <button class="hamburger-icon" id="hamburgerBtn" aria-label="Toggle menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Menu (matching new navbar) -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#">Studio</a>
+    <a href="#">Services</a>
+    <a href="#">Work</a>
+    <a href="#">Thinking</a>
+    <a href="#">Careers</a>
+    <a href="#">Contact</a>
+    <div class="divider"></div>
+    <a href="#" class="text-sm font-light tracking-widest opacity-60">Connect</a>
+  </div>
+
+  <!-- MAIN (nav-offset pushes content down) -->
+  <main class="flex-grow nav-offset pb-0 px-6 md:px-16 lg:px-24">
+
+    <!-- Hero -->
+    <section class="mb-24 md:mb-32 mt-8">
+      <p class="text-sm font-medium mb-6">Services</p>
+      <div class="flex flex-col lg:flex-row lg:justify-between lg:items-end gap-12">
+        <h1 class="text-4xl md:text-6xl lg:text-7xl font-light leading-tight tracking-tight max-w-2xl text-light-gray">
+          Our solutions go <br/>
+          <span class="font-serif-italic text-dark-gray font-medium tracking-normal text-5xl md:text-7xl lg:text-8xl block mt-2">beyond services</span>
+        </h1>
+        <p class="text-sm md:text-base text-gray-600 max-w-xs lg:pb-4 leading-relaxed">
+          From strategy to execution, every step stays connected
+        </p>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <section class="mb-12 border-b border-gray-200 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-8 md:gap-12 pb-4 whitespace-nowrap min-w-max">
+        <button class="text-sm md:text-base font-medium text-dark-gray border-b-2 border-dark-gray pb-4 -mb-4">Digital Experience</button>
+        <button class="text-sm md:text-base font-medium text-light-gray hover:text-dark-gray transition-colors pb-4 -mb-4">Brand &amp; Identity</button>
+        <button class="text-sm md:text-base font-medium text-light-gray hover:text-dark-gray transition-colors pb-4 -mb-4">Content &amp; Narrative</button>
+        <button class="text-sm md:text-base font-medium text-light-gray hover:text-dark-gray transition-colors pb-4 -mb-4">Motion &amp; Film</button>
+        <button class="text-sm md:text-base font-medium text-light-gray hover:text-dark-gray transition-colors pb-4 -mb-4">Photography &amp; Production</button>
+      </div>
+    </section>
+
+    <!-- SCROLL-DRIVEN SLIDER -->
+    <section class="services-scroll-section w-full relative mt-8 mb-0">
+
+      <div class="services-pin w-full flex items-center justify-start">
+
+        <div class="services-track w-max" id="servicesTrack">
+
+          <!-- 01 — Brand Identity -->
+          <div class="service-slide" data-index="0">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">01 — Brand Identity</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Give your brand <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">a visual identity</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Logo Design</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Visual Identity</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Brand Guidelines</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Rebranding</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#1f3a4b]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Brand Identity" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 02 — Brand Story -->
+          <div class="service-slide" data-index="1">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">02 — Brand Story</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Give your brand <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">something to say</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Naming</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Positioning</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Messaging</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Brand Narrative</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#5a3e2b]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Brand Story" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 03 — Brand Strategy -->
+          <div class="service-slide" data-index="2">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">03 — Brand Strategy</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Turn direction <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">into momentum</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Content Pillars</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Platform Plan</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">90-Day Roadmap</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#2d4a3e]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Brand Strategy" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 04 — Graphic Design -->
+          <div class="service-slide" data-index="3">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">04 — Graphic Design</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Make every <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">visual count</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Social Assets</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Pitch Decks</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Brochures</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Banners</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Ads</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#6b4c3a]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Graphic Design" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 05 — Video Production -->
+          <div class="service-slide" data-index="4">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">05 — Video Production</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Bring your brand <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">to life</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Brand Films</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Shoots</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Product Videos</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Corporate Profiles</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#3d2c2c]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Video Production" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 06 — Video Editing -->
+          <div class="service-slide" data-index="5">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">06 — Video Editing</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Shape every frame <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">with purpose</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Motion Graphics</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Colour Grading</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Captions</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Music</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Narrative Edits</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#2f4a5c]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Video Editing" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 07 — Content Strategy -->
+          <div class="service-slide" data-index="6">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">07 — Content Strategy</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Give your content <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">direction</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Content Planning</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Scripts</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Content Calendars</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Platform-Specific Copy</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#4a3b2c]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Content Strategy" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 08 — Platform Branding -->
+          <div class="service-slide" data-index="7">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">08 — Platform Branding</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Build a stronger <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">presence everywhere</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Profile Setup</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Bio Optimisation</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Posting</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Engagement</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Reporting</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#3e4a4f]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Platform Branding" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 09 — Growth Marketing -->
+          <div class="service-slide" data-index="8">
+            <div class="service-card flex flex-col lg:flex-row">
+              <div class="w-full lg:w-1/2 p-10 md:p-12 lg:p-16 flex flex-col justify-center">
+                <p class="text-sm font-medium text-gray-800 mb-3">09 — Growth Marketing</p>
+                <h2 class="text-3xl md:text-4xl lg:text-5xl font-light text-light-gray leading-tight mb-3">Turn attention <br/><span class="font-serif-italic text-dark-gray font-medium text-4xl md:text-5xl lg:text-6xl block">into growth</span></h2>
+                <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm md:text-base text-gray-800 mb-8 max-w-md">
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Paid Campaigns</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Targeting</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Creatives</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Lead Funnels</li>
+                  <li class="flex items-center after:content-['|'] after:ml-4 after:text-gray-300 last:after:content-none">Performance Tracking</li>
+                </ul>
+                <a href="#" class="inline-flex items-center justify-center px-8 py-3 bg-dark-gray text-white text-sm font-medium rounded-full hover:bg-gray-800 transition-colors w-fit">View projects</a>
+              </div>
+              <div class="w-full lg:w-1/2 h-[280px] lg:h-full relative overflow-hidden bg-[#4c3b4a]">
+                <img class="card-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMxW_Yj-cJl0sijlWg98dcLgVU3tMbo6ufviFfXzD00N63EiiYEAM-6hxm&s=10" alt="Growth Marketing" />
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /track -->
+      </div><!-- /pin -->
+    </section>
+
+    <!-- ========== OUR APPROACH SECTION ========== -->
+    <section class="approach-section">
+      <div class="approach-inner">
+        <div class="section-label">Our Approach</div>
+
+        <div class="approach-grid" id="approachGrid">
+          <!-- Zone 1: Insight led -->
+          <div class="zone" data-principle="insight">
+            <span class="principle-title">Insight led</span>
+            <div class="principle-image">
+              <img src="https://images.unsplash.com/photo-1557804506-669a67965ba0?w=600&h=900&fit=crop&crop=center&q=80" alt="Insight led" loading="lazy" />
+              <div class="overlay"></div>
+            </div>
+            <div class="principle-desc">We research and listen before<br> we design. Clarity comes<br> from context.</div>
+          </div>
+
+          <!-- Zone 2: System built -->
+          <div class="zone" data-principle="system">
+            <span class="principle-title">System built</span>
+            <div class="principle-image">
+              <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&h=900&fit=crop&crop=center&q=80" alt="System built" loading="lazy" />
+              <div class="overlay"></div>
+            </div>
+            <div class="principle-desc">We build clear systems that keep<br> your brand consistent, flexible,<br> and ready to grow.</div>
+          </div>
+
+          <!-- Zone 3: Design driven -->
+          <div class="zone" data-principle="design">
+            <span class="principle-title">Design driven</span>
+            <div class="principle-image">
+              <img src="https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?w=600&h=900&fit=crop&crop=center&q=80" alt="Design driven" loading="lazy" />
+              <div class="overlay"></div>
+            </div>
+            <div class="principle-desc">We turn strategy into thoughtful design<br> that makes your brand clear, distinctive,<br> and memorable.</div>
+          </div>
+        </div>
+
+        <div class="footer-serif">“Built on three principles.”</div>
+      </div>
+    </section>
+
+    <!-- ========== OUR STANDARDS / SYNC SECTION ========== -->
+    <section class="sync-section" id="syncSection">
+
+      <!-- STICKY SCREEN -->
+      <div class="sync-sticky">
+
+        <div class="section-header">
+          <div class="label">Our standards</div>
+
+          <h1>
+            What working with us<br>
+            <span class="highlight">Looks like</span>
+          </h1>
+
+          <div class="divider"></div>
+        </div>
+
+        <div class="panel-inner">
+
+          <div class="image-area" id="imageArea"></div>
+
+          <div class="text-area" id="textArea"></div>
+
+        </div>
+
+      </div>
+
+    </section>
+    <!-- ========== END OUR STANDARDS ========== -->
+
+  </main>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js">
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js">
+  </script>
+
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    window.addEventListener('load', function() {
+      const track = document.getElementById('servicesTrack');
+      const slides = document.querySelectorAll('.service-slide');
+      if (!track || slides.length === 0) return;
+
+      function getSlideWidth(slide) {
+        const rect = slide.getBoundingClientRect();
+        const style = window.getComputedStyle(slide);
+        const margin = parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+        return rect.width + margin;
+      }
+
+      function getTotalWidth() {
+        let total = 0;
+        slides.forEach(s => { total += getSlideWidth(s); });
+        return total;
+      }
+
+      function getPad() {
+        const vw = window.innerWidth;
+        const firstWidth = getSlideWidth(slides[0]);
+        return Math.max(0, (vw - firstWidth) / 2);
+      }
+
+      function getMoveDistance() {
+        const total = getTotalWidth();
+        const lastWidth = getSlideWidth(slides[slides.length - 1]);
+        return total - lastWidth;
+      }
+
+      function applyPadding() {
+        const pad = getPad();
+        track.style.paddingLeft = pad + 'px';
+        track.style.paddingRight = pad + 'px';
+      }
+      applyPadding();
+
+      gsap.set(track, { x: 0 });
+
+      let moveDistance = getMoveDistance();
+
+      gsap.to(track, {
+        x: function() { return -moveDistance; },
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.services-scroll-section',
+          start: 'top top',
+          end: function() { return `+=${Math.max(moveDistance * 0.8, window.innerHeight * 2)}`; },
+          pin: '.services-pin',
+          scrub: 0.9,
+          invalidateOnRefresh: true,
+          anticipatePin: 1,
+          onRefresh: function() {
+            applyPadding();
+            moveDistance = getMoveDistance();
+          }
+        }
+      });
+
+      setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 50);
+
+      window.addEventListener('resize', () => {
+        ScrollTrigger.refresh();
+      });
+
+      setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 300);
+    });
+
+    // ----- Approach hover logic -----
+    (function() {
+      const zones = document.querySelectorAll('.zone');
+      const grid = document.getElementById('approachGrid');
+
+      function removeActive() {
+        zones.forEach(z => z.classList.remove('active'));
+      }
+
+      function activateZone(zone) {
+        zones.forEach(z => z.classList.remove('active'));
+        if (zone) zone.classList.add('active');
+      }
+
+      zones.forEach(zone => {
+        zone.addEventListener('mouseenter', function(e) {
+          activateZone(this);
+        });
+      });
+
+      if (grid) {
+        grid.addEventListener('mouseleave', function(e) {
+          if (!grid.contains(e.relatedTarget)) {
+            removeActive();
+          }
+        });
+      }
+
+      const main = document.querySelector('main');
+      if (main) {
+        main.addEventListener('mouseleave', function(e) {
+          if (!main.contains(e.relatedTarget)) {
+            removeActive();
+          }
+        });
+      }
+
+      removeActive();
+    })();
+
+    // =========================================
+    // OUR STANDARDS SCROLL ANIMATION
+    // =========================================
+
+    (function() {
+
+      const syncItems = [{
+        id: '01',
+        heading: 'Research that actually matters',
+        paragraph: 'Instead of aesthetic moodboards, we study the business, audience and positioning.',
+        image: 'https://img.magnific.com/free-photo/image-icon-front-side-white-background_187299-40166.jpg?semt=ais_hybrid&w=740&q=80'
+      }, {
+        id: '02',
+        heading: 'Design with intent',
+        paragraph: 'Functionality > Aesthetics. Everything we create is built to communicate, convert and last.',
+        image: 'https://img.magnific.com/free-photo/image-icon-front-side-white-background_187299-40166.jpg?semt=ais_hybrid&w=740&q=80'
+      }, {
+        id: '03',
+        heading: 'Collaborative clarity',
+        paragraph: 'We involve you at every step. No black boxes, no surprises — just shared understanding.',
+        image: 'https://img.magnific.com/free-photo/image-icon-front-side-white-background_187299-40166.jpg?semt=ais_hybrid&w=740&q=80'
+      }, {
+        id: '04',
+        heading: 'Impact that endures',
+        paragraph: 'We design for longevity. Your brand stays relevant, flexible, and unmistakable.',
+        image: 'https://img.magnific.com/free-photo/image-icon-front-side-white-background_187299-40166.jpg?semt=ais_hybrid&w=740&q=80'
+      }];
+
+      const section = document.getElementById('syncSection');
+      const imageArea = document.getElementById('imageArea');
+      const textArea = document.getElementById('textArea');
+
+      if (!section || !imageArea || !textArea) return;
+
+      const imageElements = [];
+      const textElements = [];
+
+      // CREATE ALL IMAGES + TEXT
+      syncItems.forEach((item, index) => {
+
+        const img = document.createElement('img');
+
+        img.src = item.image;
+        img.alt = item.heading;
+
+        img.style.opacity = index === 0 ? '1' : '0';
+        img.style.transform = index === 0 ?
+          'scale(1)' :
+          'scale(0.94)';
+
+        imageArea.appendChild(img);
+
+        imageElements.push(img);
+
+
+        const text = document.createElement('div');
+
+        text.className = 'text-item';
+
+        text.innerHTML = `
+          <span class="label">${item.id}</span>
+          <h2>${item.heading}</h2>
+          <p>${item.paragraph}</p>
+        `;
+
+        text.style.opacity = index === 0 ? '1' : '0';
+
+        text.style.transform = index === 0 ?
+          'translateY(0) scale(1)' :
+          'translateY(14px) scale(.97)';
+
+        textArea.appendChild(text);
+
+        textElements.push(text);
+      });
+
+
+      let currentIndex = 0;
+
+
+      function showItem(index) {
+
+        if (index === currentIndex) return;
+
+        imageElements.forEach((img, i) => {
+
+          if (i === index) {
+
+            img.style.opacity = '1';
+            img.style.transform = 'scale(1)';
+
+          } else {
+
+            img.style.opacity = '0';
+            img.style.transform = 'scale(.94)';
+
+          }
+
+        });
+
+
+        textElements.forEach((text, i) => {
+
+          if (i === index) {
+
+            text.style.opacity = '1';
+            text.style.transform =
+              'translateY(0) scale(1)';
+
+          } else {
+
+            text.style.opacity = '0';
+            text.style.transform =
+              'translateY(14px) scale(.97)';
+
+          }
+
+        });
+
+        currentIndex = index;
+      }
+
+
+      function updateFromScroll() {
+
+        const rect = section.getBoundingClientRect();
+
+        const totalScroll =
+          section.offsetHeight - window.innerHeight;
+
+        const scrolled =
+          Math.min(
+            Math.max(-rect.top, 0),
+            totalScroll
+          );
+
+        const progress =
+          scrolled / totalScroll;
+
+        const index =
+          Math.round(
+            progress * (syncItems.length - 1)
+          );
+
+        showItem(index);
+      }
+
+
+      window.addEventListener(
+        'scroll',
+        updateFromScroll, { passive: true }
+      );
+
+      window.addEventListener(
+        'resize',
+        updateFromScroll
+      );
+
+      updateFromScroll();
+
+    })();
+
+    // ----- NEW NAVIGATION SCRIPTS (hamburger + scroll) -----
+    (function() {
+      const hamburger = document.getElementById('hamburgerBtn');
+      const mobileMenu = document.getElementById('mobileMenu');
+      const navbar = document.getElementById('navbar');
+
+      if (hamburger && mobileMenu) {
+        hamburger.addEventListener('click', function(e) {
+          e.stopPropagation();
+          this.classList.toggle('active');
+          mobileMenu.classList.toggle('open');
+          document.body.style.overflow =
+            mobileMenu.classList.contains('open') ? 'hidden' : '';
+        });
+
+        mobileMenu.querySelectorAll('a').forEach(link => {
+          link.addEventListener('click', () => {
+            hamburger.classList.remove('active');
+            mobileMenu.classList.remove('open');
+            document.body.style.overflow = '';
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && mobileMenu.classList.contains('open')) {
+            hamburger.classList.remove('active');
+            mobileMenu.classList.remove('open');
+            document.body.style.overflow = '';
+          }
+        });
+      }
+
+      // Navbar scroll effect
+      if (navbar) {
+        let ticking = false;
+        window.addEventListener('scroll', function() {
+          if (!ticking) {
+            window.requestAnimationFrame(() => {
+              if (window.scrollY > 40) {
+                navbar.classList.add('scrolled');
+              } else {
+                navbar.classList.remove('scrolled');
+              }
+              ticking = false;
+            });
+            ticking = true;
+          }
+        });
+      }
+    })();
+  </script>
+
+</body>
+</html>
